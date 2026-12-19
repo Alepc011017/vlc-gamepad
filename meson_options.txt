@@ -1,0 +1,6 @@
+# Meson options for vlc-gamepad.
+#
+# sdl2_static is reserved for a later phase (distribution builds). It is NOT
+# implemented in Phase 0; toggling it currently has no effect.
+option('sdl2_static', type: 'boolean', value: false,
+       description: 'Link SDL2 statically (reserved for distribution; not implemented in Phase 0)')

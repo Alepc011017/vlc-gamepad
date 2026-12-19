@@ -1,0 +1,47 @@
+# vlcgamepad configurador — packaging metadata (PEP 621).
+#
+# Justificación de pyproject.toml (frente a requirements.txt + setup.cfg):
+#  - Es el estándar moderno (PEP 621/621): metadatos, dependencias y entry
+#    point en un solo fichero declarativo.
+#  - Integración nativa con pytest ([tool.pytest.ini_options] pythonpath), lo
+#    que permite `pytest` sin instalar el paquete.
+#  - Permite instalación editable (`pip install -e .`) y script de consola.
+#
+# Ejecución sin instalar (desde este directorio):
+#     python -m vlcgamepad_configurador
+# Instalación opcional:
+#     pip install -e .[dev]
+#     vlcgamepad-configurador
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vlcgamepad-configurador"
+version = "0.1.0"
+description = "Configurador de perfiles de gamepad para el plugin VLC vlcgamepad"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "GPL-2.0-or-later" }
+dependencies = [
+    "PySide6>=6.6",
+    "pysdl2>=0.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+]
+
+[project.scripts]
+vlcgamepad-configurador = "vlcgamepad_configurador.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["vlcgamepad_configurador*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

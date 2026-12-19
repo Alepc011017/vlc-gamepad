@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "name": "Xbox 360 (example)",
+  "guid": "030000005e0400008e02000014010000",
+  "enabled": true,
+  "sdl_mapping": "",
+  "deadzone": 0.25,
+  "trigger_threshold": 0.5,
+  "repeat_delay_ms": 400,
+  "repeat_interval_ms": 150,
+  "bindings": [
+    { "input": "a",  "action": "play_pause" },
+    { "input": "b",  "action": "stop" },
+    { "input": "x",  "action": "prev" },
+    { "input": "y",  "action": "next" },
+    { "input": "leftshoulder",  "action": "seek_relative",   "params": { "seconds": -10 }, "repeat": true },
+    { "input": "rightshoulder", "action": "seek_relative",   "params": { "seconds": 10 },  "repeat": true },
+    { "input": "lefttrigger",   "action": "volume_relative", "params": { "percent": -5 },  "repeat": true },
+    { "input": "righttrigger",  "action": "volume_relative", "params": { "percent": 5 },   "repeat": true },
+    { "input": "leftstick_left",  "action": "seek_relative",   "params": { "seconds": -5 }, "repeat": true },
+    { "input": "leftstick_right", "action": "seek_relative",   "params": { "seconds": 5 },  "repeat": true },
+    { "input": "start", "action": "fullscreen" },
+    { "input": "back",  "action": "mute" }
+  ]
+}

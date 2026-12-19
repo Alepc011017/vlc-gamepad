@@ -1,0 +1,26 @@
+# Build artifacts
+build/
+build-static/
+third_party/sdl2-static/
+
+# Compiled objects / libs
+*.o
+*.so
+*.a
+*.plugin
+
+# Python
+__pycache__/
+.venv/
+venv/
+.pytest_cache/
+
+# Editor / OS
+*.swp
+*~
+.DS_Store
+
+# Secrets / local env (no debe commitearse nunca)
+.env
+*.token
+*.key

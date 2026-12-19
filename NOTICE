@@ -1,0 +1,35 @@
+vlc-gamepad — Third-party notices
+=================================
+
+This project is licensed under the GNU General Public License, version 2 or
+later (see LICENSE). It incorporates the following third-party components:
+
+1. JSON parser (third_party/json/)
+   -------------------------------
+   Vendored from VLC 3.0.x (modules/misc/webservices/json.c and json.h),
+   originally the "udp/json-parser" by James McLaughlin et al.
+   License: BSD 2-Clause. See third_party/json/LICENSE.
+   Modifications for this project:
+     - Removed the VLC-specific include guard name (VLC_WEBSERVICES_JSON_H_
+       renamed to JSON_H_).
+     - No other functional changes; the parser is standalone (libc only).
+
+2. Simple DirectMedia Layer (SDL2)
+   -------------------------------
+   Linked against the system SDL2 (dynamic linking in Phase 0; static linking
+   is planned for distribution in a later phase).
+   Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
+   License: zlib license. See https://www.libsdl.org/license.php
+
+3. VLC (modules/interface/vlcgamepad.c)
+   ------------------------------------
+   This plugin is a derived work that uses VLC's public plugin API
+   (vlc_plugin.h, vlc_interface.h) and follows the patterns of VLC's own
+   modules/control/hotkeys.c. VLC is licensed under GPL-2.0-or-later.
+   This plugin is therefore also GPL-2.0-or-later.
+
+4. Game controller database (tests/gc_db_small.txt, later full DB)
+   ---------------------------------------------------------------
+   Entries copied from SDL_GameControllerDB
+   (https://github.com/mdqinc/SDL_GameControllerDB).
+   License: zlib license.
