@@ -16,11 +16,42 @@ cc = meson.get_compiler('c')
 # in-process module, so we use 'vlc-plugin'.
 vlc_dep = dependency('vlc-plugin', required: true)
 
-# SDL2 (dynamic in Phase 0; static linking is a later phase).
-sdl2_dep = dependency('sdl2', required: true)
-
-# libm (used by the vendored JSON parser and by SDL2).
+# libm (used by the vendored JSON parser and by SDL2). Defined before the
+# SDL2 block because the static-SDL2 dependency list references it.
 m_dep = cc.find_library('m', required: true)
+
+# SDL2.
+#  - Dynamic (default, sdl2_static=false): system shared SDL2 via pkg-config
+#    (build/). Unchanged from Phase 0.
+#  - Static (sdl2_static=true): a local -fPIC static SDL2 built by
+#    scripts/build-static.sh into third_party/sdl2-static/ (gitignored). We
+#    declare the dependency manually from that prefix so that a bare
+#    `meson setup build-static -Dsdl2_static=true` works without needing
+#    PKG_CONFIG_PATH/--pkg-config-path. The static prefix ships only
+#    libSDL2.a (built --disable-shared), so find_library(static) picks it.
+sdl2_static_opt = get_option('sdl2_static')
+if sdl2_static_opt
+  # Local static SDL2 prefix (space-free path; see meson_options.txt). Built by
+  # scripts/build-static.sh. Declared manually so a bare
+  # `meson setup build-static -Dsdl2_static=true` works without PKG_CONFIG_PATH.
+  sdl2_prefix = get_option('sdl2_static_prefix')
+  sdl2_inc = include_directories(sdl2_prefix + '/include',
+                                 sdl2_prefix + '/include/SDL2')
+  sdl2_sdl2 = cc.find_library('SDL2',
+                              dirs: [sdl2_prefix + '/lib'],
+                              static: true, required: true)
+  sdl2_pthread = cc.find_library('pthread', required: false)
+  sdl2_static_deps = [sdl2_sdl2, m_dep]
+  if sdl2_pthread.found()
+    sdl2_static_deps += sdl2_pthread
+  endif
+  sdl2_dep = declare_dependency(include_directories: sdl2_inc,
+                                dependencies: sdl2_static_deps,
+                                compile_args: ['-D_REENTRANT'])
+  message('vlcgamepad: SDL2 STATIC from ' + sdl2_prefix)
+else
+  sdl2_dep = dependency('sdl2', required: true)
+endif
 
 # --- Game controller database header ----------------------------------------
 # Generates gamecontrollerdb_bin.h from a text DB. In Phase 0 we use a small

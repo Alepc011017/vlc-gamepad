@@ -1,6 +1,16 @@
 # Meson options for vlc-gamepad.
 #
-# sdl2_static is reserved for a later phase (distribution builds). It is NOT
-# implemented in Phase 0; toggling it currently has no effect.
+# sdl2_static: link SDL2 statically into the plugin .so (Phase 2A). When true,
+# the build uses a local -fPIC static SDL2 (built by scripts/build-static.sh)
+# instead of the system shared SDL2. The resulting .so has no libSDL2.so
+# dependency.
 option('sdl2_static', type: 'boolean', value: false,
-       description: 'Link SDL2 statically (reserved for distribution; not implemented in Phase 0)')
+       description: 'Link SDL2 statically (Phase 2A distribution builds)')
+
+# Prefix of the local static SDL2 (contains lib/libSDL2.a, include/, ...).
+# Must be a path WITHOUT spaces (SDL2's autotools `make install` cannot handle
+# spaces in the prefix). Default is a space-free /tmp location; override with
+# -Dsdl2_static_prefix=... or build-static.sh. scripts/build-static.sh builds
+# SDL2 into this prefix when missing.
+option('sdl2_static_prefix', type: 'string', value: '/tmp/sdl2-static-build',
+       description: 'Prefix of the local static SDL2 (space-free path)')

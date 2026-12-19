@@ -408,3 +408,67 @@ combos multi-botón.
 - **Verificación de la UI**: instanciación offscreen OK (carga perfiles,
   recolección, validación, guardado atómico, latido de pausa creado/borrado al
   cerrar).
+
+## Fase 2A — decisiones
+
+Distribución (tajada 2A): git init + SDL2 estático. NO incluido (2B/2C):
+Flatpak, macOS/Windows.
+
+- **Git**: repo inicializado (`git init`, rama `main`), `.gitignore` con
+  exclusiones mínimas (`build/`, `build-static/`, `*.o`, `*.so`, `*.a`,
+  `*.plugin`, `__pycache__/`, `.venv/`, `venv/`, `.pytest_cache/`, `*.swp`,
+  `*~`, `.DS_Store`, `.env`, `*.token`, `*.key`). Commit inicial "Fases 0 y 1
+  completas". **SIN remoto** (`origin` lo configura el usuario al crear el repo
+  en GitHub). Verificado: no hay tokens/credenciales/configs personales en el
+  repo antes de commitear.
+- **SDL2 estático — opción A** (compilar desde fuente), NO opción B: el
+  `libSDL2.a` del sistema (libsdl2-dev) NO está compilado con `-fPIC`, y al
+  enlazarlo en un `.so` falla con `relocation R_X86_64_PC32 against symbol
+  stderr ... recompile with -fPIC`. Para incrustar SDL2 en el plugin (un `.so`)
+  hace falta un estático `-fPIC`, así que se compila SDL2 2.32.10 (misma versión
+  que la dinámica del sistema) desde el tarball de release.
+- **Build de SDL2**: el tarball de release trae `configure` pre-generado (GNU
+  Autoconf 2.71), así que NO requiere autoconf/automake/libtool instalados
+  (estos faltan en el entorno). Configure: `--enable-static --disable-shared
+  --disable-audio --disable-video --disable-render --disable-haptic
+  --disable-sensor CFLAGS="-O2 -fPIC"` (subsystems mínimos; el plugin solo
+  necesita events/joystick/gamecontroller/filesystem; input drivers linuxev/
+  linuxkd; libudev se carga vía dlopen, no es deps de enlace). `make && make
+  install` a un prefix local.
+- **Prefix sin espacios (gotcha clave)**: el `make install` de autotools de
+  SDL2 parte la ruta en los espacios y falla (`install: el objetivo
+  'predeterminado/...' no es un directorio`). La ruta del repo tiene un espacio
+  ("Proyecto predeterminado"), por lo que el prefix NO puede ser repo-relative.
+  Default: `/tmp/sdl2-static-build` (sin espacios), expuesto como opción meson
+  `sdl2_static_prefix` (default `/tmp/sdl2-static-build`). El tarball se cachea
+  en `$TMPDIR/vlcgamepad-sdl2-cache`. Override del prefix con la variable de
+  entorno `VLCGAMEPAD_SDL2_PREFIX` (el script pasa `-Dsdl2_static_prefix`).
+- **meson.build**: opciones `sdl2_static` (bool, default false) y
+  `sdl2_static_prefix` (string). Con `sdl2_static=true`, la dependencia SDL2 se
+  declara a mano desde el prefix (`cc.find_library('SDL2', static:true)` +
+  `include_directories` + `-D_REENTRANT` + `m_dep` + pthread) para que un bare
+  `meson setup build-static -Dsdl2_static=true` funcione SIN necesidad de
+  PKG_CONFIG_PATH/--pkg-config-path. Con `sdl2_static=false` (default), SDL2
+  dinámica del sistema vía pkg-config (build/), sin cambios respecto a Fase 0/1.
+- **Script reproducible**: `scripts/build-static.sh` (idempotente): compila
+  SDL2 estático si falta (descarga tarball cacheado), `meson setup build-static
+  -Dsdl2_static=true -Dsdl2_static_prefix=<prefix>` (`--reconfigure` si el dir
+  ya existe), `ninja -C build-static`, check `ldd` (sale !=0 si enlaza
+  libSDL2.so), `meson test -C build-static`. Exit 0 si todo OK.
+- **Verificación (todas en verde)**:
+  - `ldd build-static/libvlcgamepad_plugin.so`: NO lista libSDL2 (solo
+    libvlccore/libm/libc/libidn/libdbus/libsystemd/ld-linux, deps de VLC). ✅
+  - Tamaño `.so`: estático **1.7 MB** (1691848 B) vs dinámico ~127 KB (crece
+    por SDL2 embebido, como se esperaba). ✅
+  - `meson test -C build-static`: smoke_json OK (1/1). ✅
+  - Arranque real: `VLC_PLUGIN_PATH=$PWD/build-static vlc --extraintf=vlcgamepad
+    --intf dummy -vv` → `using interface module "vlcgamepad"`, `added 1
+    mappings`, `gamepad thread started/stopped`, carga/descarga limpia. ✅
+  - Bare `meson setup <dir> -Dsdl2_static=true` (prefix default
+    `/tmp/sdl2-static-build`): compila, `.so` 1692064 B, ldd sin libSDL2. ✅
+  - `build/` (dinámico) sigue limpio: `ninja` no-work, `meson test` OK, ldd con
+    `libSDL2-2.0.so.0`. ✅
+- **Gotcha del toolchain**: autoconf/automake/libtool NO instalados; cmake
+  4.2.3 sí, pero el `cmake_minimum_required(VERSION 3.0.0)` de SDL2 choca con
+  CMake 4 (compatibilidad <3.5 eliminada), por eso se usa autotools con el
+  `configure` del tarball de release en vez de CMake.
